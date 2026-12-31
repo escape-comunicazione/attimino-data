@@ -68,10 +68,16 @@ with zipfile.ZipFile(io.BytesIO(data)) as z:
             exceptions[r["date"]][r["service_id"]] = int(r["exception_type"])
 
 termini, departures = [], {}
+# Il GTFS del Comune lascia vuoto direction_id: la direzione è 0 per il capolinea in ordine alfabetico, 1 per l'altro.
+ends = collections.defaultdict(set)
+for trip, seq in metro_times.items():
+    ends[trips[trip]].add(stations[(trips[trip][1:], max(seq)[1])][0])
 for trip, seq in metro_times.items():
     seq.sort()
     service, direction = info[trip]
     last = stations[(trips[trip][1:], seq[-1][1])][0]
+    if not direction:
+        direction = "0" if last == min(ends[trips[trip]]) else "1"
     if last not in termini:
         termini.append(last)
     for _, code, when in seq[:-1]:
